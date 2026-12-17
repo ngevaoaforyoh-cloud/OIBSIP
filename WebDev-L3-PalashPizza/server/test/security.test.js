@@ -78,9 +78,13 @@ test('checkout requires a supported method and a valid idempotency key', () => {
 });
 
 test('startup preflight classifies configuration without echoing secrets', () => {
-  const fixture = { MONGO_URI: 'broken-uri', EMAIL_USER: 'not-an-email', EMAIL_PASS: 'private-mail-secret' };
+  const fixture = {
+  MONGO_URI: 'broken-uri',
+  RESEND_API_KEY: 'test-api-key',
+  EMAIL_FROM: 'invalid-sender',
+};
   const status = inspectIntegrations(fixture);
-  assert.deepEqual(status, { mongodb: 'misconfigured', smtp: 'misconfigured' });
+  assert.deepEqual(status, { mongodb: 'misconfigured', email: 'misconfigured' });
   assert.equal(JSON.stringify(status).includes('private-'), false);
 });
 

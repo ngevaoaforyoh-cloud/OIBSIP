@@ -1,38 +1,55 @@
 const { isEmail } = require('../middleware/requestSecurity');
-const { createSmtpTransport } = require('./smtpTransport');
 
 const inspectIntegrations = (env = process.env) => {
-  const mongo = !env.MONGO_URI ? 'missing' : /^mongodb(?:\+srv)?:\/\//i.test(env.MONGO_URI) ? 'configured' : 'misconfigured';
-  let smtp = 'configured';
-  if (!env.EMAIL_USER && !env.EMAIL_PASS) smtp = 'missing';
-  else if (!env.EMAIL_USER || !env.EMAIL_PASS || !isEmail(env.EMAIL_USER) || !(env.EMAIL_SERVICE || 'gmail').trim()) smtp = 'misconfigured';
+  const mongo = !env.MONGO_URI
+    ? 'missing'
+    : /^mongodb(?:\+srv)?:\/\//i.test(env.MONGO_URI)
+      ? 'configured'
+      : 'misconfigured';
+
+  let email = 'configured';
+
+  if (!env.RESEND_API_KEY && !env.EMAIL_FROM) {
+    email = 'missing';
+  } else if (
+    !env.RESEND_API_KEY ||
+    !env.EMAIL_FROM ||
+    !isEmail(extractSenderEmail(env.EMAIL_FROM))
+  ) {
+    email = 'misconfigured';
+  }
+
   return {
     mongodb: mongo,
-    smtp,
+    email,
   };
 };
 
+function extractSenderEmail(value) {
+  const match = String(value || '').match(/<([^<>]+)>/);
+  return (match ? match[1] : value).trim();
+}
+
 const logPreflight = (integrations, logger = console) => {
   for (const [name, status] of Object.entries(integrations)) {
-    if (status === 'configured') logger.info(`[Preflight] ${name}: ${status}`);
-    else logger.warn(`[Preflight] ${name}: ${status}`);
+    if (status === 'configured') {
+      logger.info(`[Preflight] ${name}: ${status}`);
+    } else {
+      logger.warn(`[Preflight] ${name}: ${status}`);
+    }
   }
 };
 
-const probeIntegrations = async (integrations, env = process.env, logger = console) => {
-  if (integrations.smtp === 'configured') {
-    let transporter;
-    try {
-      transporter = await createSmtpTransport(env);
-      logger.info('[Preflight] SMTP authentication and connection verified.');
-    }
-    catch (error) {
-      integrations.smtp = 'unavailable';
-      logger.warn(`[Preflight] SMTP check failed (${error.code || error.name || 'connection error'}).`);
-    }
-    finally { transporter?.close(); }
+const probeIntegrations = async (integrations, _env = process.env, logger = console) => {
+  if (integrations.email === 'configured') {
+    logger.info('[Preflight] Resend configuration detected.');
   }
+
   return integrations;
 };
 
-module.exports = { inspectIntegrations, logPreflight, probeIntegrations };
+module.exports = {
+  inspectIntegrations,
+  logPreflight,
+  probeIntegrations,
+};

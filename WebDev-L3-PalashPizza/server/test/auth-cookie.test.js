@@ -1,7 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
-const nodemailer = require('nodemailer');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { registerUser, verifyEmail, loginUser, getCurrentUser, logoutUser } = require('../controllers/authController');
@@ -105,12 +104,12 @@ function mockFindById(user) {
 test('registration creates a normal customer account and never accepts an admin role', async () => {
   const originalFindOne = User.findOne;
   const originalCreate = User.create;
-  const previousEnv = Object.fromEntries(['EMAIL_USER', 'EMAIL_PASS', 'NODE_ENV'].map((key) => [key, process.env[key]]));
+  const previousEnv = Object.fromEntries(['RESEND_API_KEY', 'EMAIL_FROM', 'NODE_ENV'].map((key) => [key, process.env[key]]));
   let created;
   User.findOne = async () => null;
   User.create = async (document) => { created = document; return { _id: '507f1f77bcf86cd799439016', ...document }; };
-  process.env.EMAIL_USER = '';
-  process.env.EMAIL_PASS = '';
+  process.env.RESEND_API_KEY = '';
+process.env.EMAIL_FROM = '';
   process.env.NODE_ENV = 'test';
   const res = makeResponse();
 
@@ -135,17 +134,15 @@ function withSecret() {
     else process.env.JWT_SECRET = previous;
   };
 }
-test('registration remains successful when verification email delivery fails', async () => {
+test('registration remains successful when verification email is not configured', async () => {
   const originalFindOne = User.findOne;
   const originalCreate = User.create;
-  const originalTransport = nodemailer.createTransport;
-  const previousEnv = Object.fromEntries(['EMAIL_USER', 'EMAIL_PASS', 'NODE_ENV', 'CLIENT_URL'].map((key) => [key, process.env[key]]));
+  const previousEnv = Object.fromEntries(['RESEND_API_KEY', 'EMAIL_FROM', 'NODE_ENV', 'CLIENT_URL'].map((key) => [key, process.env[key]]));
   let created;
   User.findOne = async () => null;
   User.create = async (document) => { created = document; return { _id: '507f1f77bcf86cd799439017', ...document }; };
-  nodemailer.createTransport = () => ({ sendMail: async () => { throw Object.assign(new Error('SMTP unavailable'), { code: 'ECONNECTION' }); } });
-  process.env.EMAIL_USER = 'test@example.test';
-  process.env.EMAIL_PASS = 'test-only-password';
+  process.env.RESEND_API_KEY = '';
+process.env.EMAIL_FROM = '';
   process.env.NODE_ENV = 'test';
   process.env.CLIENT_URL = 'http://localhost:5173';
   const res = makeResponse();
@@ -159,7 +156,6 @@ test('registration remains successful when verification email delivery fails', a
   } finally {
     User.findOne = originalFindOne;
     User.create = originalCreate;
-    nodemailer.createTransport = originalTransport;
     for (const [key, value] of Object.entries(previousEnv)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
   }
 });
