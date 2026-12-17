@@ -1,0 +1,12 @@
+{
+  "name": "palash-pizza-local",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node dev.js",
+    "seed:admin": "npm --prefix server run seed:admin",
+    "check:mongodb": "npm --prefix server run check:mongodb",
+    "test": "npm --prefix server test",
+    "build": "npm --prefix client run build"
+  }
+}

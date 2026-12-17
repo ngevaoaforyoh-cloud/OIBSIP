@@ -1,0 +1,14 @@
+node_modules/
+**/node_modules/
+.env
+.env.*
+!.env.example
+dist/
+coverage/
+npm-debug.log*
+
+# Security and operating system files
+*.pem
+*.key
+.DS_Store
+Thumbs.db
