@@ -22,9 +22,9 @@ test('health endpoint responds and CORS reflects the configured development orig
 });
 
 test('startup stays online with missing integrations and health reports their status', async (t) => {
-  const old = Object.fromEntries(['JWT_SECRET', 'MONGO_URI', 'RESEND_API_KEY', 'EMAIL_FROM'].map((key) => [key, process.env[key]]));
+  const old = Object.fromEntries(['JWT_SECRET', 'MONGO_URI', 'BREVO_API_KEY', 'EMAIL_FROM'].map((key) => [key, process.env[key]]));
   process.env.JWT_SECRET = 'a'.repeat(64);
-  for (const key of ['MONGO_URI', 'RESEND_API_KEY', 'EMAIL_FROM']) process.env[key] = '';
+  for (const key of ['MONGO_URI', 'BREVO_API_KEY', 'EMAIL_FROM']) process.env[key] = '';
   const server = start({ port: 0 });
   await new Promise((resolve) => server.once('listening', resolve));
   t.after(() => {

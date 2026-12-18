@@ -107,10 +107,23 @@ app.use('/api', databaseReady);
 app.use('/api/auth', authRoutes);
 app.use('/api/security', securityRoutes);
 app.use('/api', shopRoutes);
-app.use((req, res) => {
-  res.status(404).json({ message: 'Route not found' });
-});
 
+// Serve the production React frontend.
+const clientDistPath = path.join(__dirname, '../client/dist');
+
+app.use(express.static(clientDistPath));
+
+// React Router fallback: serve index.html for frontend routes.
+app.use((req, res) => {
+  const isApiRequest =
+    req.path === '/api' || req.path.startsWith('/api/');
+
+  if (req.method === 'GET' && !isApiRequest) {
+    return res.sendFile(path.join(clientDistPath, 'index.html'));
+  }
+
+  return res.status(404).json({ message: 'Route not found' });
+});
 app.use((error, _req, res, _next) => {
   console.error('[API error]', error.message);
 

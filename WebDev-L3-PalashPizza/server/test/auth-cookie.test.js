@@ -104,11 +104,11 @@ function mockFindById(user) {
 test('registration creates a normal customer account and never accepts an admin role', async () => {
   const originalFindOne = User.findOne;
   const originalCreate = User.create;
-  const previousEnv = Object.fromEntries(['RESEND_API_KEY', 'EMAIL_FROM', 'NODE_ENV'].map((key) => [key, process.env[key]]));
+  const previousEnv = Object.fromEntries(['BREVO_API_KEY', 'EMAIL_FROM', 'NODE_ENV'].map((key) => [key, process.env[key]]));
   let created;
   User.findOne = async () => null;
   User.create = async (document) => { created = document; return { _id: '507f1f77bcf86cd799439016', ...document }; };
-  process.env.RESEND_API_KEY = '';
+  process.env.BREVO_API_KEY = '';
 process.env.EMAIL_FROM = '';
   process.env.NODE_ENV = 'test';
   const res = makeResponse();
@@ -137,11 +137,11 @@ function withSecret() {
 test('registration remains successful when verification email is not configured', async () => {
   const originalFindOne = User.findOne;
   const originalCreate = User.create;
-  const previousEnv = Object.fromEntries(['RESEND_API_KEY', 'EMAIL_FROM', 'NODE_ENV', 'CLIENT_URL'].map((key) => [key, process.env[key]]));
+  const previousEnv = Object.fromEntries(['BREVO_API_KEY', 'EMAIL_FROM', 'NODE_ENV', 'CLIENT_URL'].map((key) => [key, process.env[key]]));
   let created;
   User.findOne = async () => null;
   User.create = async (document) => { created = document; return { _id: '507f1f77bcf86cd799439017', ...document }; };
-  process.env.RESEND_API_KEY = '';
+  process.env.BREVO_API_KEY = '';
 process.env.EMAIL_FROM = '';
   process.env.NODE_ENV = 'test';
   process.env.CLIENT_URL = 'http://localhost:5173';

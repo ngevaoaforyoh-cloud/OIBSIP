@@ -1,4 +1,4 @@
-const { isEmail } = require('../middleware/requestSecurity');
+﻿const { isEmail } = require('../middleware/requestSecurity');
 
 const inspectIntegrations = (env = process.env) => {
   const mongo = !env.MONGO_URI
@@ -9,10 +9,10 @@ const inspectIntegrations = (env = process.env) => {
 
   let email = 'configured';
 
-  if (!env.RESEND_API_KEY && !env.EMAIL_FROM) {
+  if (!env.BREVO_API_KEY && !env.EMAIL_FROM) {
     email = 'missing';
   } else if (
-    !env.RESEND_API_KEY ||
+    !env.BREVO_API_KEY ||
     !env.EMAIL_FROM ||
     !isEmail(extractSenderEmail(env.EMAIL_FROM))
   ) {
@@ -42,7 +42,7 @@ const logPreflight = (integrations, logger = console) => {
 
 const probeIntegrations = async (integrations, _env = process.env, logger = console) => {
   if (integrations.email === 'configured') {
-    logger.info('[Preflight] Resend configuration detected.');
+    logger.info('[Preflight] Brevo configuration detected.');
   }
 
   return integrations;

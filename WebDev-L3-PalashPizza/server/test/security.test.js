@@ -80,7 +80,7 @@ test('checkout requires a supported method and a valid idempotency key', () => {
 test('startup preflight classifies configuration without echoing secrets', () => {
   const fixture = {
   MONGO_URI: 'broken-uri',
-  RESEND_API_KEY: 'test-api-key',
+  BREVO_API_KEY: 'test-api-key',
   EMAIL_FROM: 'invalid-sender',
 };
   const status = inspectIntegrations(fixture);
