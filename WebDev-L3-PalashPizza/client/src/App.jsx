@@ -6,6 +6,8 @@ import { formatMoney } from './currency';
 import { useModalFocus } from './utils/useModalFocus';
 import { Shell } from './pages/shared';
 import { AdminPage, ForgotPasswordPage, LoginPage, OrdersPage, RegisterPage, RequireUser, ResendVerificationPage, ResetPasswordPage, VerifyPage } from './pages';
+import CustomerSupportChat from './pages/CustomerSupportChat';
+import './support.css';
 
 const categoryList = ['All pizzas', 'Vegetarian', 'Classic', 'Spicy', 'Special'];
 const isValidMenuSlug = (id) =>
@@ -204,6 +206,9 @@ function Storefront({ user, onLogout }) {
     <ProductDialog pizza={activePizza} onClose={() => setActivePizza(null)} onAdd={addToCart} onCustomize={customize}/>
     <CartDrawer open={cartOpen} cart={cart} menu={menu} inventory={catalog} onClose={() => setCartOpen(false)} onQuantity={updateQuantity} onRemove={removeLine} paymentMethod={paymentMethod} setPaymentMethod={changePaymentMethod} onCheckout={checkout} onDeliveryEdit={clearAttempt} busy={checkoutBusy} user={user}/>
     {notice && <div className="pp-toast" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss">×</button></div>}
+    {user?.role !== 'admin' && (
+  <CustomerSupportChat user={user} />
+)}
   </main>;
 }
 

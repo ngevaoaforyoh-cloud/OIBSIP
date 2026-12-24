@@ -24,6 +24,19 @@ const databaseReady = (req, res, next) => {
     ['GET', /^\/orders$/],
     ['PATCH', /^\/orders\/[^/]+\/(cancel|status)$/],
     ['PATCH', /^\/inventory\/[^/]+$/],
+    ['POST', /^\/support\/guest$/],
+    ['GET', /^\/support\/guest\/[^/]+\/messages$/],
+    ['POST', /^\/support\/guest\/[^/]+\/messages$/],
+
+    ['POST', /^\/support\/conversations$/],
+    ['GET', /^\/support\/conversations$/],
+    ['GET', /^\/support\/conversations\/[^/]+\/messages$/],
+    ['POST', /^\/support\/conversations\/[^/]+\/messages$/],
+
+    ['GET', /^\/support\/admin\/conversations$/],
+    ['GET', /^\/support\/admin\/conversations\/[^/]+\/messages$/],
+    ['POST', /^\/support\/admin\/conversations\/[^/]+\/messages$/],
+    ['PATCH', /^\/support\/admin\/conversations\/[^/]+\/status$/],
   ];
 
   const requiresDatabase = databaseRoutes.some(

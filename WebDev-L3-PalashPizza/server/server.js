@@ -1,6 +1,7 @@
 const path = require('node:path');
 require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
-
+const http = require('http');
+const { Server } = require('socket.io');
 const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
@@ -9,12 +10,14 @@ const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const shopRoutes = require('./routes/shopRoutes');
 const securityRoutes = require('./routes/securityRoutes');
+const chatRoutes = require('./routes/chatRoutes');
 
 const { startLowStockCron } = require('./utils/lowStockCron');
 const { startOrderCleanup } = require('./utils/orderCleanup');
 
 const seedInventory = require('./utils/seedInventory');
 const seedPizzas = require('./utils/seedPizzas');
+const initializeChatDatabase = require('./utils/initializeChatDatabase');
 
 const { rateLimit } = require('./middleware/requestSecurity');
 
@@ -101,11 +104,13 @@ mongoose.connection.on('error', (error) => {
 });
 
 const databaseReady = require('./middleware/databaseReady');
+const socketAuth = require('./middleware/socketAuth');
 
 app.use('/api', databaseReady);
 
 app.use('/api/auth', authRoutes);
 app.use('/api/security', securityRoutes);
+app.use('/api/support', chatRoutes);
 app.use('/api', shopRoutes);
 
 // Backend API fallback: never serve frontend files from Render.
@@ -157,6 +162,9 @@ const initializeDatabase = async () => {
 
     integrationStatus.mongodb = 'connected';
 
+    // Initialize support chat collections and indexes.
+    await initializeChatDatabase();
+
     try {
       await seedInventory();
       await seedPizzas();
@@ -183,7 +191,6 @@ const initializeDatabase = async () => {
     );
   }
 };
-
 const start = ({ port = Number(process.env.PORT) || 5000 } = {}) => {
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
     throw new Error(
@@ -207,10 +214,60 @@ const start = ({ port = Number(process.env.PORT) || 5000 } = {}) => {
 
   logPreflight(preflight);
 
-  const server = app.listen(port, () => {
-    console.log(`API listening on port ${port}`);
-  });
+  const httpServer = http.createServer(app);
 
+const io = new Server(httpServer, {
+  cors: {
+    origin: allowedOrigins,
+    credentials: true,
+  },
+});
+io.use(socketAuth);
+
+io.on('connection', (socket) => {
+  const identity = socket.data.chatIdentity;
+
+  // Guests can access only their own conversation.
+  if (identity.type === 'guest') {
+    socket.join(`support:conversation:${identity.conversationId}`);
+  }
+
+  // Admins can access the admin inbox.
+  if (identity.type === 'admin') {
+    socket.join('support:admins');
+  }
+
+  // Registered customers must prove conversation ownership.
+  socket.on('support:join', async (conversationId, callback) => {
+    try {
+      if (!mongoose.isValidObjectId(conversationId)) {
+        return callback?.({ success: false });
+      }
+
+      const conversation = await mongoose.model('Conversation').findOne({
+        _id: conversationId,
+        customerType: 'registered',
+        customer: identity.userId,
+      }).select('_id');
+
+      if (!conversation) {
+        return callback?.({ success: false });
+      }
+
+      socket.join(`support:conversation:${conversationId}`);
+
+      callback?.({ success: true });
+    } catch {
+      callback?.({ success: false });
+    }
+  });
+});
+
+app.set('io', io);
+httpServer.listen(port, () => {
+  console.log(`API listening on port ${port}`);
+  console.log('Socket.IO server initialized');
+});
   probeIntegrations(integrationStatus).catch(() => {
     console.warn(
       '[Preflight] Integration checks could not complete; API remains online.'
@@ -221,7 +278,7 @@ const start = ({ port = Number(process.env.PORT) || 5000 } = {}) => {
     initializeDatabase();
   }
 
-  return server;
+  return httpServer;
 };
 
 if (require.main === module) {

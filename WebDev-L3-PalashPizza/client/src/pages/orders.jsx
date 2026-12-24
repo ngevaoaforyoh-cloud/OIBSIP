@@ -17,9 +17,11 @@ import {
   X,
   LockKeyhole,
   Eye,
-  EyeOff
+  EyeOff,
+  MessageCircle
 } from 'lucide-react';
 import { api, toApiError } from '../api';
+import SupportChat from './SupportChat';
 import { formatMoney } from '../currency';
 import { Shell, Feedback } from './shared';
 import '../pages.css';
@@ -51,8 +53,9 @@ const navigation = [
   { id: 'customers', label: 'Customers', icon: Users },
   { id: 'delivery', label: 'Delivery', icon: Truck },
   { id: 'inventory', label: 'Inventory', icon: Boxes },
+  { id: 'support', label: 'Support Chat', icon: MessageCircle },
   { id: 'analytics', label: 'Analytics', icon: ChartNoAxesCombined },
-{ id: 'security', label: 'Security', icon: LockKeyhole }
+  { id: 'security', label: 'Security', icon: LockKeyhole }
 ];
 
 const money = value => formatMoney(Number(value || 0));
@@ -64,9 +67,20 @@ function getDateKey(date) {
   return `${year}-${month}-${day}`;
 }
 
-function StatCard({ title, value, subtitle, icon: Icon }) {
+function StatCard({ title, value, subtitle, icon: Icon, onClick }) {
   return (
-    <article className="dash-stat">
+    <article
+      className={`dash-stat${onClick ? ' dash-stat-clickable' : ''}`}
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onClick();
+        }
+      } : undefined}
+    >
       <div className="dash-stat-top">
         <span>{title}</span>
         <i><Icon size={19}/></i>
@@ -76,7 +90,6 @@ function StatCard({ title, value, subtitle, icon: Icon }) {
     </article>
   );
 }
-
 function SalesChart({ orders }) {
   const days = useMemo(() => {
     const result = [];
@@ -690,6 +703,13 @@ export function AdminPage({ user, onLogout }) {
   const [orders, setOrders] = useState([]);
   const [inventory, setInventory] = useState([]);
   const [menu, setMenu] = useState([]);
+  const [supportStats, setSupportStats] = useState({
+  totalConversations: 0,
+  openConversations: 0,
+  closedConversations: 0,
+  unreadConversations: 0,
+  unreadMessages: 0
+});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
@@ -731,24 +751,27 @@ const [securityFilters, setSecurityFilters] = useState({
   const [lastUpdated, setLastUpdated] = useState(null);
 
   async function refresh() {
-    try {
-      const [nextOrders, nextInventory, nextMenu] = await Promise.all([
+  try {
+    const [nextOrders, nextInventory, nextMenu, nextSupportStats] =
+      await Promise.all([
         api('/orders'),
         api('/inventory'),
-        api('/menu/manage')
+        api('/menu/manage'),
+        api('/support/admin/statistics')
       ]);
 
-      setOrders(nextOrders);
-      setInventory(nextInventory);
-      setMenu(nextMenu);
-      setError('');
-      setLastUpdated(new Date());
-    } catch (err) {
-      setError(toApiError(err));
-    } finally {
-      setLoading(false);
-    }
+    setOrders(nextOrders);
+    setInventory(nextInventory);
+    setMenu(nextMenu);
+    setSupportStats(nextSupportStats);
+    setError('');
+    setLastUpdated(new Date());
+  } catch (err) {
+    setError(toApiError(err));
+  } finally {
+    setLoading(false);
   }
+}
 
   useEffect(() => {
     refresh();
@@ -874,11 +897,50 @@ const [securityFilters, setSecurityFilters] = useState({
     return (
       <>
         <div className="dash-stats-grid">
-          <StatCard title="Order value" value={money(totalOrderValue)} subtitle="Value of accepted orders" icon={CircleDollarSign}/>
-          <StatCard title="Total orders" value={orders.length} subtitle="Latest 100 recorded orders" icon={ShoppingBag}/>
-          <StatCard title="Active orders" value={pendingOrders.length} subtitle="Orders not yet delivered" icon={Clock3}/>
-          <StatCard title="Customers" value={customers.length} subtitle="Customers in recent orders" icon={Users}/>
-        </div>
+  <StatCard
+    title="Order value"
+    value={money(totalOrderValue)}
+    subtitle="Value of accepted orders"
+    icon={CircleDollarSign}
+  />
+
+  <StatCard
+    title="Total orders"
+    value={orders.length}
+    subtitle="Latest 100 recorded orders"
+    icon={ShoppingBag}
+  />
+
+  <StatCard
+    title="Active orders"
+    value={pendingOrders.length}
+    subtitle="Orders not yet delivered"
+    icon={Clock3}
+  />
+
+  <StatCard
+    title="Customers"
+    value={customers.length}
+    subtitle="Customers in recent orders"
+    icon={Users}
+  />
+
+  <StatCard
+    title="Support conversations"
+    value={supportStats.totalConversations}
+    subtitle={`${supportStats.openConversations} open · ${supportStats.closedConversations} closed`}
+    icon={MessageCircle}
+    onClick={() => setSection('support')}
+  />
+
+  <StatCard
+    title="Unread conversations"
+    value={supportStats.unreadConversations}
+    subtitle={`${supportStats.unreadMessages} unread customer messages`}
+    icon={MessageCircle}
+    onClick={() => setSection('support')}
+  />
+</div>
 
         <div className="dash-main-grid">
           <section className="dash-panel dash-sales-panel">
@@ -1624,10 +1686,10 @@ function renderSecurity() {
   customers: renderCustomers,
   delivery: renderDelivery,
   inventory: renderInventory,
+  support: () => <SupportChat />,
   analytics: renderAnalytics,
   security: renderSecurity
 }[section];
-
   return (
     <Shell user={user} onLogout={onLogout}>
       <section className="dash-admin">

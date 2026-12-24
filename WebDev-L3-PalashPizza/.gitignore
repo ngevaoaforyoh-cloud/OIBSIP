@@ -12,3 +12,5 @@ npm-debug.log*
 *.key
 .DS_Store
 Thumbs.db
+# Local migration backups
+backup-email-migration-*/
